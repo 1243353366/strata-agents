@@ -2,7 +2,7 @@
 from __future__ import annotations
 from dataclasses import dataclass, field, asdict
 from enum import Enum
-import math
+import json, math
 
 LABELS = {"directly_present","logically_established","plausible_explanation","insufficient_or_contradictory"}
 
@@ -59,11 +59,23 @@ class Finding:
 @dataclass
 class AgentResult:
     agent_id: str; ok: bool; findings: list = field(default_factory=list); evidence: list = field(default_factory=list); error: str = ""
+    corrections: list = field(default_factory=list)  # correction.v1 dicts (critic)
     def validate(self, spec: AgentSpec):
         if self.agent_id != spec.agent_id: raise ContractError("result agent mismatch")
         for f in self.findings:
             if f.producer != self.agent_id: raise ContractError("finding producer mismatch")
+        if not isinstance(self.corrections,list) or len(self.corrections)>100:
+            raise ContractError("corrections must be a list of at most 100 records")
+        for c in self.corrections:
+            if not isinstance(c,dict) or c.get("schema")!="correction.v1":
+                raise ContractError("correction records must be correction.v1 dicts")
+            if c.get("verdict") is not None: raise ContractError("correction verdict must stay null")
+            if c.get("critic")!=self.agent_id: raise ContractError("correction critic mismatch")
+            try: blob=json.dumps(c,allow_nan=False)
+            except (TypeError,ValueError,RecursionError): raise ContractError("correction not strict-JSON")
+            if len(blob)>50000: raise ContractError("correction record too large")
         return self
     def to_dict(self):
         return {"agent_id":self.agent_id,"ok":self.ok,"error":self.error,
-                "findings":[f.to_dict() for f in self.findings],"evidence":[e.to_dict() for e in self.evidence]}
+                "findings":[f.to_dict() for f in self.findings],"evidence":[e.to_dict() for e in self.evidence],
+                "corrections":self.corrections}

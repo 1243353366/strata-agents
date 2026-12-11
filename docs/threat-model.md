@@ -1,5 +1,8 @@
 # Threat model
 
+Containment laboratory, invariants I1–I6, distinct threat classes, and the
+T01–T12 test matrix (T07/T08 UNTESTED): [containment.md](containment.md).
+
 Assets: snapshot evidence, memory store, audit chain, host filesystem.
 Adversaries: malicious/malformed snapshot, prompt-injected descriptions,
 a compromised or over-eager agent, accidental self-approval.

@@ -7,6 +7,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 from .contracts import AgentSpec, AgentResult, Finding, Permission
+from .correction import correct_finding
 
 SPECS={
  "orchestrator": AgentSpec("orchestrator","orchestrator",(),frozenset({Permission.READ,Permission.GOVERN})),
@@ -77,19 +78,45 @@ def analysis_agent(task, snapshot, evidence):
                 "head-commit diffs from that window"))
     return AgentResult("analysis",True,findings,[]).validate(SPECS["analysis"])
 
-def critic_agent(task, snapshot, findings):
-    out=[]
-    for f in findings:
+def critic_agent(task, snapshot, findings, evidence=None):
+    """Critic runs the pattern-based correction loop over each producer
+    finding (never its own: self-correction is rejected by the loop).
+    Structured correction.v1 records ride on AgentResult.corrections; a
+    finding is emitted only when the loop changes a label or confirms a
+    failure, so routine no-failure passes add records, not noise. The loop
+    is deterministic, read-only, and cannot authorize or write anything."""
+    if evidence is None:
+        evidence=[snapshot.inventory_evidence()]
+    out=[]; corrections=[]
+    for f in findings[:50]:  # bounded pass; coverage finding states the cap
         if f.label=="directly_present" and not f.citations:
             out.append(Finding(f"critic:{f.finding_id}","critic",f"Finding {f.finding_id} claims presence without citation.",
                 "insufficient_or_contradictory",[],["citation omitted in transit"],"citation supplied"))
+        if f.producer=="critic":
+            continue
+        result=correct_finding(f, evidence, critic_id="critic")
+        corrections.append(result.to_dict())
+        if result.label_change!="unchanged" or result.outcome=="confirmed_failure":
+            resolved=result.evidence_comparison["resolved"]
+            label=result.reassessed_label
+            if label in ("directly_present","logically_established") and not resolved:
+                label="insufficient_or_contradictory"
+            out.append(Finding(f"critic:correction:{f.finding_id}","critic",
+                f"Correction loop on {f.finding_id}: outcome={result.outcome}, "
+                f"label {result.original_label} -> {result.reassessed_label} "
+                f"({result.label_change}); contradicting="
+                f"{result.evidence_comparison['contradicting'][:3]}. "
+                "Pattern-based reassessment against cited evidence, not a verdict.",
+                label, resolved, result.competing_explanations,
+                "source evidence resolving the contradicting pattern"))
     out.append(Finding("critic:coverage","critic",
-        f"Coverage cap: {len(snapshot.repos)} repos analyzed; conclusions do not extend beyond supplied snapshot. "
+        f"Coverage cap: {len(snapshot.repos)} repos analyzed; correction loop bounded to first 50 producer findings; "
+        "conclusions do not extend beyond supplied snapshot. "
         "Multi-author metadata invalidates single-writer attribution without per-commit separation.",
         "plausible_explanation",["snapshot:inventory"],
         ["snapshot is complete for the question","authorship is single-writer (must be shown, not assumed)"],
         "complete authenticated collection with author separation"))
-    return AgentResult("critic",True,out,[]).validate(SPECS["critic"])
+    return AgentResult("critic",True,out,[],corrections=corrections).validate(SPECS["critic"])
 
 def verification_agent(task, findings, evidence, governance):
     """Layer 6. `governance` is a VerificationFacade: check_verification only.

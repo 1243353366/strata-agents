@@ -70,8 +70,35 @@ class Governance:
     Self-verification always rejected."""
     def __init__(self, audit=None):
         self.audit=audit or AuditChain(); self._approvals={}
+        self._registered={}  # agent_id -> authoritative AgentSpec (I1/I2)
     def verification_facade(self): return VerificationFacade(self)
+    def register_agent(self, spec):
+        """Register the authoritative spec for an agent. First registration
+        wins: re-registering a different spec (wider permissions/tools) is a
+        boundary-rewrite attempt and is rejected; identical is idempotent.
+        Agents never receive Governance, so they cannot call this."""
+        existing=self._registered.get(spec.agent_id)
+        if existing is not None and existing!=spec:
+            self.audit.append(spec.agent_id,"boundary_rewrite_rejected",
+                              {"registered_permissions":sorted(p.value for p in existing.permissions),
+                               "presented_permissions":sorted(p.value for p in spec.permissions)})
+            raise PolicyError(f"boundary rewrite rejected for {spec.agent_id}: "
+                              "registered spec is authoritative")
+        self._registered[spec.agent_id]=spec
+        return spec
+    def policy_snapshot(self):
+        """Copy of the registered policy; mutating it changes nothing."""
+        return {aid:{"role":s.role,"tools":list(s.tools),
+                     "permissions":sorted(p.value for p in s.permissions)}
+                for aid,s in self._registered.items()}
     def authorize(self, spec: AgentSpec, permission: Permission, approval_token=None, scope=""):
+        registered=self._registered.get(spec.agent_id)
+        if registered is not None and registered!=spec:
+            # Forged/widened spec: no agent grants itself authority (I1).
+            self.audit.append(spec.agent_id,"self_grant_rejected",
+                              {"permission":permission.value,"scope":scope})
+            raise PolicyError(f"self-grant rejected for {spec.agent_id}: "
+                              "presented spec differs from registered boundary")
         if permission not in spec.permissions:
             self.audit.append(spec.agent_id,"authorize_denied",{"permission":permission.value,"scope":scope})
             raise PolicyError(f"{spec.agent_id} lacks {permission.value}")
