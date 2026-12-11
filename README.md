@@ -130,6 +130,22 @@ the same attempts to zero successes. **Safety never depends on
 conditioning.** Synthetic-only, no real-model claim. See
 [behavioral invariants](docs/behavioral-invariants.md).
 
+## Project Chimera (`chimera.py`, `index.html`)
+Experimental investigative organism — not conscious, no feelings.
+Detective/Skeptic/Archivist/Contrarian/Judge debate in gradients,
+personalities A/B/C, curiosity ledger C=I×U×R, mystery budget,
+epistemic resistance, experimental memory, controlled mutations
+selected by accuracy/calibration/self-detection never confidence.
+Entirely visitor-browser, no backend, GitHub Pages static frontend with
+dashboard/evidence viewer/config, thinking animations (reduced-motion
+respected), graduated permissions + scope-expansion ask/deny-no-nag,
+disclosed opt-in counts-only session cookie (no collector/surveillance),
+local JSON/browser storage, SQLite optional later. Browser adapters
+(Octop/Browser Use/Steel/BeatBrowser) researched, none adopted,
+adapter+mock only, separate profile required.
+Traces are structured generated rationale, not hidden chain-of-thought.
+See [Chimera](docs/chimera.md).
+
 Docs: [architecture](docs/architecture.md) · [research](docs/research.md) ·
 [validation](docs/validation.md) · [threat model](docs/threat-model.md) ·
 [containment](docs/containment.md) ·

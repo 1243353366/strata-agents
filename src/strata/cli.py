@@ -6,6 +6,7 @@ from .governance import PolicyError
 from .knowledge import Snapshot, MAX_SNAPSHOT_BYTES
 from .memory import MemoryStore
 from .orchestrator import Orchestrator
+from .chimera import investigate as chimera_investigate, benchmark_all, synthetic_benchmark
 
 def _hash_capped(path):
     """Stream-hash with the snapshot cap checked before/during read."""
@@ -37,8 +38,15 @@ def main(argv=None):
     inv.add_argument("--json",action="store_true")
     dem=sub.add_parser("demo"); dem.add_argument("--json",action="store_true"); dem.add_argument("--memory")
     clr=sub.add_parser("clear-memory"); clr.add_argument("--memory",required=True)
+    ch=sub.add_parser("chimera"); ch.add_argument("--personality",choices="ABC",default="C")
+    ch.add_argument("--budget",type=int,default=5); ch.add_argument("--benchmark",action="store_true")
+    ch.add_argument("--json",action="store_true")
     a=p.parse_args(argv)
     try:
+        if a.cmd=="chimera":
+            report=benchmark_all() if a.benchmark else chimera_investigate(
+                [e for e,_ in synthetic_benchmark()],"defect pattern?",a.personality,a.budget)
+            print(json.dumps(report,indent=2,allow_nan=False)); return 0
         if a.cmd=="clear-memory":
             MemoryStore(a.memory).clear(); print("memory cleared"); return 0
         if a.cmd=="demo":
@@ -62,6 +70,6 @@ def main(argv=None):
             print(f"  citations={f['citations']} competing={f['competing']}")
         if report.get("escalated_to_human"): print(f"ESCALATED: {report['error']}")
         return 0
-    except (ContractError,PolicyError,FileNotFoundError,RecursionError) as e:
+    except (ContractError,PolicyError,FileNotFoundError,RecursionError,ValueError) as e:
         print(f"error: {e}",file=sys.stderr); return 2
 if __name__=="__main__": raise SystemExit(main())

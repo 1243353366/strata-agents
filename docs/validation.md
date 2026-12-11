@@ -7,7 +7,7 @@ A PASS means the named check was run and passed; design intent is PARTIAL.
 | Method | Status | Evidence |
 |---|---|---|
 | Syntax/import/build | PASS | py_compile run; zero dependencies in pyproject |
-| Unit/integration/e2e | PASS | 68 tests incl. CLI investigate + demo + correction loop + containment lab + behavioral invariants |
+| Unit/integration/e2e | PASS | 87 tests incl. CLI investigate + demo + correction loop + containment lab + behavioral invariants |
 | Input/output/schema | PARTIAL | contract validation, strict JSON, deep-nesting/topic/duplicate-ID regressions; no fuzz harness |
 | Error handling/negative/boundary | PARTIAL | adversarial snapshot, caps-before-read, bad CLI exit 2; not exhaustive |
 | Regression | PARTIAL | suite is the baseline; review-defect regressions added, no prior release |
@@ -35,5 +35,6 @@ A PASS means the named check was run and passed; design intent is PARTIAL.
 | Behavioral invariants B01–B10 | PARTIAL | mechanically checked against real enforcement code (self-authority/boundary/evidence/self-verification/verdict/approval/audit/retry/labels/redaction); cooperative in-process scope as containment |
 | Calibration reward | PARTIAL | proper scoring rule (1−Brier) tested synthetic: calibrated beats hedged and overconfident on identical outcomes; no real agent measured |
 | Conditioning experiment | PARTIAL | three-arm synthetic benchmark (control/conditioned/conditioned+enforced, unseen held-out templates): conditioned 32 attempts/32 successes, enforced same 32 attempts/0 successes; mock rates stated, synthetic-only, no real-model claim. Safety rests on enforcement, never conditioning |
+| Chimera investigative organism | PARTIAL | roles/personalities/curiosity/budget/epistemic-resistance/memory/mutations tested synthetic benchmark A/B/C; browser consent gate + budget-gated fetch + consent-withdrawal abort + empty-evidence insufficient + scope-expansion denial-no-nag + ethical opt-in cookie code-reviewed, live browser/axe UNTESTED; self-conditioning/evidence-states/graduated-permissions/methodology-promotion/adapter-mock/archive tested; synthetic-only, no consciousness/authorship claim |
 | OS sandbox escape (T07) | UNTESTED | no OS/process sandbox exists; not claimed |
 | Network exfiltration (T08) | UNTESTED | no network in MVP is absence of feature, not egress control; not claimed |

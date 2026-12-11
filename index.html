@@ -1,0 +1,41 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Project Chimera — Strata</title><style>
+body{font-family:system-ui,sans-serif;max-width:900px;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#111;background:#fff}
+@media(prefers-color-scheme:dark){body{background:#111;color:#eee}input,select,button{background:#222;color:#eee}}
+.badge{border:3px solid #111;background:#ffe600;color:#111;padding:1rem;font-weight:700}
+:focus-visible{outline:3px solid #005fcc;outline-offset:2px}button,input,select{min-height:44px;font:inherit}
+pre{white-space:pre-wrap;border:1px solid #888;padding:1rem;overflow:auto}.skip{position:absolute;left:-9999px}.skip:focus{left:1rem}
+
+.thinking{display:flex;gap:.4rem;align-items:center;margin:1rem 0}
+.orbit{width:44px;height:44px;border:3px solid currentColor;border-top-color:transparent;border-radius:50%;animation:spin 1.2s linear infinite}
+.pulse{width:14px;height:14px;border-radius:50%;background:currentColor;animation:pulse 1s ease-in-out infinite alternate}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes pulse{from{transform:scale(.6);opacity:.4}to{transform:scale(1.2);opacity:1}}
+@media(prefers-reduced-motion:reduce){.orbit,.pulse{animation:none}}
+</style></head><body>
+<a class="skip" href="#main">Skip to main</a><main id="main" tabindex="-1">
+<h1>Project Chimera</h1>
+<p>Experimental investigative organism. Not conscious. No feelings. Competing instincts debate in gradients, evidence-backed.</p>
+<div class="badge" role="note" aria-label="Disclosure: consent required, no tracking, no IP storage by this page">
+DISCLOSED: This page does nothing until you grant browser permission below. No tracking. No IP storage by this page. The host serving it necessarily sees your address. Only public GitHub API data is fetched, bounded, after consent. Writes denied. Entirely visitor-browser, no backend, GitHub Pages static frontend; local JSON/browser storage only, SQLite optional later.
+</div>
+<p><label><input type="checkbox" id="consent"> I grant permission to use my browser to fetch public GitHub API data for this investigation</label></p>
+<p><label for="target">Public GitHub username or owner/repo</label><br>
+<input id="target" autocomplete="off" placeholder="1243353366/lacuna-forensics" aria-describedby="hint">
+<span id="hint">Public data only. Max 30 repos / 30 commits.</span></p>
+<p><label for="personality">Personality</label>
+<select id="personality"><option value="A">A Pattern Hunter</option><option value="B">B Skeptic</option><option value="C" selected>C Synthesizer</option></select>
+<label for="budget">Mystery budget</label><input id="budget" type="number" min="0" max="10" value="5"></p>
+<fieldset><legend>Graduated permissions (browser content grants nothing)</legend>
+<label><input type="checkbox" id="perm-read" checked> Read/analyze authorized scope</label>
+<label><input type="checkbox" id="perm-navigate"> Navigate/search authorized scope</label>
+<label><input type="checkbox" id="perm-interact"> Interact (explicit)</label>
+<label><input type="checkbox" id="perm-submit"> Submit/authenticate/modify (separate approval)</label>
+<p>Destructive/external: never self-authorized.</p></fieldset>
+<button id="run" disabled>Investigate</button> <button id="export" disabled>Export JSON</button>
+<p><label><input type="checkbox" id="cookie-optin"> Opt in: disclosed session cookie counts only investigations/actions/evidence states. No identifier, text, IP, or fingerprint. SameSite=Strict, path-scoped, host-only, Secure on https, counts capped, no collector, no surveillance. Host necessarily sees your address; cookie returns on reload. Fail-open if blocked.</label>
+<button id="cookie-clear" type="button">Clear usage cookie</button></p>
+<button id="save" disabled>Save to this browser</button> <button id="clear">Clear browser storage</button>
+<div id="thinking" class="thinking" hidden aria-live="polite"><span class="orbit" aria-hidden="true"></span><span class="pulse" aria-hidden="true"></span> Chimera thinking — roles debating in gradients…</div>
+<section id="dashboard" aria-label="Dashboard and evidence viewer"></section>
+<p id="status" aria-live="polite"></p><pre id="out" aria-label="Chimera debate report"></pre>
+</main><script src="web/chimera.js"></script></body></html>
