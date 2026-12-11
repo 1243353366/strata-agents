@@ -130,3 +130,18 @@ authority). **The agent itself is an incident source**: classes 6–8 and
 | Provider retention/deletion guarantees | Not available; disclosed per service |
 | Live CORS/Pages/axe verification | UNTESTED in this environment |
 | Nation-state-grade supply-chain attestation (SLSA/signing) | Not implemented |
+
+### Leak taxonomy cross-reference
+What the network itself discloses at every layer — hacking/probing,
+visiting, listening; temporal / implementation / infrastructure /
+behavioral / accidental categories; six attribution levels
+(connection / device / provider / infrastructure / operator / person)
+never collapsed; cross-layer correlation with observed kept separate
+from inferred — is documented in Lacuna:
+https://github.com/1243353366/lacuna-forensics/blob/main/docs/leak-taxonomy.md
+Chimera bound consistent with it: request-side signals sent to our own
+endpoint or user-authorized scope only, no fingerprinting visitors
+beyond disclosed (counts-only opt-in cookie, visible canary), no
+active probing of third parties. Hosted-provider disclosure (classes
+4/10 above) is the visiting-layer leak applied to ourselves: prompts
+sent out are disclosed to that operator, volunteer workers included.
