@@ -90,3 +90,5 @@ everyday profile.
 Local evidence archive: JSON/files (`archive_report`, SHA-256 named),
 no database required; SQLite optional later. Browser profile is browsing
 state, not an evidence database.
+
+Hosted services + safety kernel: see [hosted-services](docs/hosted-services.md).

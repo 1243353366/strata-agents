@@ -400,3 +400,46 @@ COOKIE_POLICY={"name":"chimera_usage","opt_in":True,"session_only":True,"counts_
  "one_click_clear":True,"fail_open_if_blocked":True,"collector":None,"surveillance":False,
  "withdrawal":"consent withdrawal discards evidence/report, disables export/save, writes no usage cookie",
  "disclosure":"Host necessarily sees visitor address; cookie returns on reload to same host only."}
+
+# Hosted public services: other operators' infrastructure, off by default.
+# Verified from official/upstream source 2026-12-11; see docs/hosted-services.md.
+# No keys stored (Horde anonymous key is public), no backend/database/GPU ours.
+HOSTED_SERVICES={
+ "parallel_search_mcp":{"endpoint":"https://mcp.parallel.ai/mcp",
+  "legacy_endpoint":"https://search.parallel.ai/mcp","transport":"streamable_http_mcp",
+  "auth":"none_anonymous_free_lower_limits","tools":["web_search","web_fetch"],
+  "cors":"unverified_officially; browser call may be CORS-blocked, labelled not proxied",
+  "data_leaves_browser":"search objective/queries and fetched URLs to Parallel; terms grant broad input/output use incl. training (non-ZDR)",
+  "default_enabled":False,"scope_permission_required":True,"keys_stored":False},
+ "artfix_web_search_mcp":{"endpoint":"https://search.ai-vibe.org/gradio_api/mcp/",
+  "transport":"streamable_http_mcp_v2","auth":"none_public_community_node",
+  "cors":"no_cors_in_upstream_code; browser-direct likely blocked, labelled",
+  "data_leaves_browser":"queries/URLs to community operator + upstream engines; pages cached server-side ~7 days; no privacy policy/terms/SLA found",
+  "tool_allowlist":["search","web_search","search_web"],
+  "arg_allowlist":["query","q","search_query","objective","queries","search_queries","limit","count","max_results"],
+  "unknown_tool_or_arg":"fail_closed_never_tools_first",
+  "default_enabled":False,"scope_permission_required":True,"keys_stored":False,"optional":True},
+ "puter_js":{"script":"https://js.puter.com/v2/","auth":"visitor Puter sign-in; user-pays allowance, no developer key",
+  "cors":"designed for direct static-frontend use, origin-identified",
+  "data_leaves_browser":"prompt to Puter + upstream model provider; fallback disabled in Chimera to limit provider spread; retention/training unverified in dated legal pages",
+  "origin_privilege":"loaded script runs with page privileges; can read DOM/localStorage/IndexedDB/non-HttpOnly cookies incl saved reports; not sandboxed/isolated in-page; stays loaded until reload; emergency stop cannot unload/cancel/recall, only discards result",
+  "extra_explicit_origin_grant_required":True,
+  "default_enabled":False,"scope_permission_required":True,"keys_stored":False},
+ "ai_horde":{"endpoint":"https://oai.aihorde.net/v1","auth":"anonymous public key 0000000000, lowest queue priority",
+  "cors":"official docs: preflight all origins, Access-Control-Allow-Origin * (live headers unverified here)",
+  "data_leaves_browser":"prompt to AI Horde + volunteer worker operator who may access it; NEVER confidential evidence",
+  "default_enabled":False,"scope_permission_required":True,"keys_stored":False,
+  "role":"emergency_backup_lowest_priority","model_discovery":"GET /v1/models",
+  "multi_model_roles":"up to 5 models as experimental variable; serving model reported, role assignment not a guarantee each model answers"},
+}
+INDEXEDDB_POLICY={"database":"chimera-evidence","store":"reports","explicit_save_only":True,
+ "auto_save":False,"clear_button":True,"local_only":True,"backend":False}
+
+CANARY_POLICY={"visible_deterrent_badge":True,"dom_token":True,
+ "detects":["tampering_via_mutation_observer","copy_containing_token"],
+ "detection_local_only":True,"included_in_export":True,
+ "external_callback":False,"probes_visitor_localhost":False,
+ "localhost_callback":"optional_opt_in_only_when_page_served_from_localhost_same_origin",
+ "token_scope":"session_only_not_person_not_fingerprint_not_stored",
+ "disclosed_in_page_privacy_text":True,
+ "limit":"passive scraping that never tampers/copies in-page cannot be detected locally; no callback is sent to find out"}

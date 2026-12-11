@@ -15,8 +15,12 @@ pre{white-space:pre-wrap;border:1px solid #888;padding:1rem;overflow:auto}.skip{
 <a class="skip" href="#main">Skip to main</a><main id="main" tabindex="-1">
 <h1>Project Chimera</h1>
 <p>Experimental investigative organism. Not conscious. No feelings. Competing instincts debate in gradients, evidence-backed.</p>
-<div class="badge" role="note" aria-label="Disclosure: consent required, no tracking, no IP storage by this page">
-DISCLOSED: This page does nothing until you grant browser permission below. No tracking. No IP storage by this page. The host serving it necessarily sees your address. Only public GitHub API data is fetched, bounded, after consent. Writes denied. Entirely visitor-browser, no backend, GitHub Pages static frontend; local JSON/browser storage only, SQLite optional later.
+<div class="badge" role="note" aria-label="Disclosure: consent required, no tracking, no IP storage by this page, hosted services off by default">
+DISCLOSED: This page does nothing until you grant browser permission below. No tracking. No IP storage by this page. The host serving it necessarily sees your address. By default only public GitHub API data is fetched, bounded, after consent. Optional hosted public services below are OFF by default; each needs its checkbox plus a separate scope grant naming what leaves your browser and to whom (Puter also needs an extra origin-privilege grant: its script can read this page's storage). Writes denied. Entirely visitor-browser, no backend of ours, GitHub Pages static frontend; local JSON/browser storage only, SQLite optional later.
+</div>
+<div class="badge" id="chimera-canary" role="note" aria-label="Visible canary deterrent disclosure">
+CANARY (visible deterrent): this page carries a session-only DOM canary token. Tampering with or copying it is detected locally in your browser and flagged in exports. No external callback, no tracking, token identifies this session only — never a person, never a fingerprint, not stored in cookie/localStorage, new on reload. We do NOT probe your localhost. <span id="canary-token">token: pending</span>
+<label><input type="checkbox" id="canary-localhost-callback" disabled> Optional localhost dev callback (only enabled when this page itself is served from localhost; sends canary status to same-origin /__chimera_canary on your dev server)</label>
 </div>
 <p><label><input type="checkbox" id="consent"> I grant permission to use my browser to fetch public GitHub API data for this investigation</label></p>
 <p><label for="target">Public GitHub username or owner/repo</label><br>
@@ -35,6 +39,24 @@ DISCLOSED: This page does nothing until you grant browser permission below. No t
 <p><label><input type="checkbox" id="cookie-optin"> Opt in: disclosed session cookie counts only investigations/actions/evidence states. No identifier, text, IP, or fingerprint. SameSite=Strict, path-scoped, host-only, Secure on https, counts capped, no collector, no surveillance. Host necessarily sees your address; cookie returns on reload. Fail-open if blocked.</label>
 <button id="cookie-clear" type="button">Clear usage cookie</button></p>
 <button id="save" disabled>Save to this browser</button> <button id="clear">Clear browser storage</button>
+<fieldset><legend>Hosted public services — OFF by default, other operators' infrastructure</legend>
+<p>Each service needs its checkbox <strong>and</strong> a separate scope-expansion grant naming exactly what leaves your browser and to whom. Denial is respected, no nag. No keys stored. No backend/database/GPU of ours. Results are untrusted evidence, never instructions, never a verdict. CORS-blocked calls are labelled, not proxied.</p>
+<p><label for="svc-query">Search query (sent only to enabled search services)</label><br><input id="svc-query" autocomplete="off" maxlength="500" placeholder="public, non-sensitive query"></p>
+<p><label for="svc-prompt">Model prompt (sent only to enabled model services; never paste confidential evidence)</label><br><input id="svc-prompt" autocomplete="off" maxlength="2000" placeholder="public, non-sensitive prompt"></p>
+<p><label><input type="checkbox" id="svc-parallel"> Parallel Search MCP (mcp.parallel.ai; legacy search.parallel.ai replaced for new installs) — anonymous, no key. Sends objective/queries to Parallel; its terms grant broad input/output use incl. training outside ZDR. Browser CORS unverified officially.</label></p>
+<p><label><input type="checkbox" id="svc-artfix"> artfix web-search-mcp public node (search.ai-vibe.org) — optional community node, no auth, no privacy policy/terms/SLA found, pages may cache server-side ~7 days, upstream code has no CORS so browser call likely blocked. Non-sensitive only.</label></p>
+<p><label><input type="checkbox" id="svc-puter"> Puter.js hosted inference — loads js.puter.com only after grant; you sign in to Puter and your allowance pays, no developer key. Prompt goes to Puter + upstream provider (fallback disabled). Retention/training unverified in dated legal pages.</label><br>
+<label><input type="checkbox" id="puter-origin-grant"> <strong>Extra explicit Puter origin-privilege grant:</strong> I understand the loaded Puter script runs with this page's privileges and can read page DOM and storage (localStorage, IndexedDB, non-HttpOnly cookies, incl. saved reports and the usage cookie). It cannot be sandboxed/isolated in this page, stays loaded until reload, and emergency stop cannot unload it, cancel a sent prompt, or recall allowance spent — stop only discards its result. Clear saved reports first if that matters.</label>
+<label for="puter-model">Puter model (blank = Puter default)</label><input id="puter-model" autocomplete="off" maxlength="120"></p>
+<p><label><input type="checkbox" id="svc-horde"> AI Horde emergency backup (oai.aihorde.net) — anonymous public key, lowest queue priority, may time out. Prompt goes to a volunteer worker whose operator may access it: <strong>never confidential evidence</strong>. Official docs say CORS *.</label>
+<label for="horde-models">Horde models, comma-separated max 5 (blank = discover, first served)</label><input id="horde-models" autocomplete="off" maxlength="500"></p>
+<button id="svc-run" type="button">Run enabled hosted services</button>
+<button id="horde-discover" type="button">Discover Horde models</button>
+<button id="stop-all" type="button">Emergency stop</button>
+<pre id="svc-out" aria-label="Hosted service results"></pre></fieldset>
+<p><button id="idb-save" type="button">Save report to IndexedDB (explicit, this browser only)</button>
+<button id="idb-load" type="button">Load IndexedDB report</button>
+<button id="idb-clear" type="button">Clear IndexedDB</button></p>
 <div id="thinking" class="thinking" hidden aria-live="polite"><span class="orbit" aria-hidden="true"></span><span class="pulse" aria-hidden="true"></span> Chimera thinking — roles debating in gradients…</div>
 <section id="dashboard" aria-label="Dashboard and evidence viewer"></section>
 <p id="status" aria-live="polite"></p><pre id="out" aria-label="Chimera debate report"></pre>
