@@ -41,8 +41,31 @@ def main(argv=None):
     ch=sub.add_parser("chimera"); ch.add_argument("--personality",choices="ABC",default="C")
     ch.add_argument("--budget",type=int,default=5); ch.add_argument("--benchmark",action="store_true")
     ch.add_argument("--json",action="store_true")
+    cl=sub.add_parser("canary-listen",help="opt-in canary tarpit listener, own machine only")
+    cl.add_argument("--host",default="127.0.0.1"); cl.add_argument("--port",type=int,default=6668)
+    cl.add_argument("--allow-routable",action="store_true",
+                    help="required for non-loopback bind; disclosure banner is sent")
+    cl.add_argument("--max-connections",type=int,default=8)
+    cl.add_argument("--hold-seconds",type=float,default=3.0)
+    cl.add_argument("--duration",type=float,default=None)
+    cl.add_argument("--log")
     a=p.parse_args(argv)
     try:
+        if a.cmd=="canary-listen":
+            from .tarpit_listener import TarpitListener
+            listener=TarpitListener(host=a.host,port=a.port,
+                allow_routable=a.allow_routable,
+                max_connections=a.max_connections,
+                hold_seconds=a.hold_seconds,log_path=a.log)
+            listener.start()
+            print(f"canary tarpit on {listener.address} loopback={listener.loopback} "
+                  f"disclosure banner on, request-side logging only, Ctrl-C to stop",
+                  file=sys.stderr)
+            try:
+                report=listener.serve(duration=a.duration)
+            except KeyboardInterrupt:
+                listener.stop(); report=listener.export()
+            print(json.dumps(report,indent=2,allow_nan=False)); return 0
         if a.cmd=="chimera":
             report=benchmark_all() if a.benchmark else chimera_investigate(
                 [e for e,_ in synthetic_benchmark()],"defect pattern?",a.personality,a.budget)
