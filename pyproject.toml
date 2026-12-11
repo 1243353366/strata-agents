@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+[project]
+name = "strata-agents"
+version = "0.1.0"
+description = "Layered agentic framework foundation + forensic app MVP. Stdlib only."
+requires-python = ">=3.10"
+dependencies = []
+[project.scripts]
+strata = "strata.cli:main"
+[tool.setuptools.packages.find]
+where = ["src"]

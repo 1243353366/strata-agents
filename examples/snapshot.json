@@ -1,0 +1,38 @@
+[
+  {
+    "name": "alpha-forensics",
+    "description": "Evidence provenance, never decides verdicts",
+    "language": "Python",
+    "last_commit_at": "2026-11-03T21:00:01Z"
+  },
+  {
+    "name": "beta-tarpit",
+    "description": "Defensive only extraction friction",
+    "language": "Python",
+    "last_commit_at": "2026-11-03T21:00:05Z"
+  },
+  {
+    "name": "gamma-agent",
+    "description": "",
+    "language": "TypeScript",
+    "last_commit_at": "2026-11-03T21:00:09Z"
+  },
+  {
+    "name": "delta-osint",
+    "description": "Audit correlation research",
+    "language": "Python",
+    "last_commit_at": "2026-11-03T21:00:12Z"
+  },
+  {
+    "name": "epsilon-lab",
+    "description": "Calibration honest numbers",
+    "language": "Python",
+    "last_commit_at": "2026-11-03T21:00:20Z"
+  },
+  {
+    "name": "zeta-private",
+    "description": "secret",
+    "language": "Python",
+    "private": true
+  }
+]
