@@ -5,6 +5,7 @@ bounded depth/size, and agents receive copies (cooperative contracts, not a
 sandbox against malicious in-process code)."""
 from __future__ import annotations
 import copy, hashlib, json, math, re
+from collections import Counter
 from pathlib import Path
 from .contracts import Evidence, ContractError
 
@@ -43,13 +44,18 @@ def _is_private(r):
     return bool(r.get("private")) or str(r.get("visibility","")).strip().lower()=="private"
 
 def _prepare(repos):
-    kept=[]; private=0
+    # Count private/truncated over the whole list, but only _clean the
+    # MAX_REPOS repos actually kept: a within-byte-cap snapshot can hold
+    # millions of tiny repos, and cleaning all of them before slicing was
+    # measured at ~4s for 3M entries to keep 1000. Outputs are unchanged.
+    kept=[]; private=0; public=0
     if not isinstance(repos,list): return kept,private,False
     for r in repos:
         if not isinstance(r,dict): continue
         if _is_private(r): private+=1; continue
-        kept.append(_clean(r))
-    return kept[:MAX_REPOS],private,len(kept)>MAX_REPOS
+        public+=1
+        if len(kept)<MAX_REPOS: kept.append(_clean(r))
+    return kept,private,public>MAX_REPOS
 
 class Snapshot:
     def __init__(self, repos, source_name, sha256, truncated=False, private_excluded=0):
@@ -104,14 +110,17 @@ class Snapshot:
     def search(self, question, limit=20):
         """Keyword retrieval over name/description/language/topics. Deterministic.
         Evidence IDs are unique even when repo names repeat."""
-        terms=[t for t in re.findall(r"[a-z0-9]+",str(question).lower()) if len(t)>2]
+        # Multiplicity preserved exactly (a repeated term still weights
+        # more), but each distinct term scans the haystack only once:
+        # a 4000-char question repeating one word was ~0.93s at 1000 repos.
+        terms=Counter(t for t in re.findall(r"[a-z0-9]+",str(question).lower()) if len(t)>2)
         scored=[]
         for i,r in enumerate(self.repos):
             hay=" ".join(str(r.get(k,"")) for k in ("name","full_name","description","language")).lower()
             topics=r.get("topics")
             if isinstance(topics,list):
                 hay+=" "+" ".join(t for t in topics if isinstance(t,str)).lower()
-            score=sum(hay.count(t) for t in terms)
+            score=sum(hay.count(t)*n for t,n in terms.items())
             scored.append((-score,i,r))
         scored.sort(key=lambda x:(x[0],x[1]))
         chosen=[r for s,_,r in scored if s<0][:limit] or [r for _,_,r in scored[:min(limit,len(scored))]]

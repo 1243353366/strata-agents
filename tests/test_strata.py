@@ -223,3 +223,30 @@ class T(unittest.TestCase):
         self.assertIn("external",r["audit"]["anchor_note"].lower()
                       .replace("outside this process","external"))
 if __name__=="__main__": unittest.main()
+
+class PerfRegressions(unittest.TestCase):
+    def test_prepare_counts_beyond_cap_without_cleaning_all(self):
+        # 5000 public + private after the cap: counts/truncated must cover
+        # the whole list, but _clean runs only for the 1000 kept.
+        import strata.knowledge as k
+        repos=[{"name":f"r{i}","description":"evidence"} for i in range(5000)]
+        repos += [{"name":"p","private":True}]*7
+        calls={"n":0}; orig=k._clean
+        def counting(v,depth=0):
+            calls["n"]+= (depth==0); return orig(v,depth)
+        k._clean=counting
+        try: snap=Snapshot.from_repos(repos)
+        finally: k._clean=orig
+        self.assertEqual(len(snap.repos),1000)
+        self.assertEqual(snap.repos[0]["name"],"r0")
+        self.assertEqual(snap.repos[-1]["name"],"r999")
+        self.assertEqual(snap.private_excluded,7)
+        self.assertTrue(snap.truncated)
+        self.assertEqual(calls["n"],1000)
+    def test_search_repeated_term_weighting_preserved(self):
+        # Multiplicity is semantics: 3x 'evidence' must outrank 2x 'audit'.
+        snap=Snapshot.from_repos([
+            {"name":"a","description":"evidence"},
+            {"name":"b","description":"audit audit"}])
+        ev=snap.search("evidence evidence evidence audit")
+        self.assertEqual(ev[0].evidence_id,"repo:a")
