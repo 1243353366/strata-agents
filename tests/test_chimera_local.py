@@ -1,4 +1,6 @@
+import contextlib
 import importlib.util
+import io
 import json
 import os
 import socket
@@ -138,6 +140,88 @@ class CanaryTests(unittest.TestCase):
         self.assertEqual(len(log), 1)
         self.assertEqual(log[0]["received_bytes"], 11)
         self.assertEqual(log[0]["attribution"], "lead_not_conclusion")
+
+
+class WarningConsentTests(unittest.TestCase):
+    def test_warning_is_explicit(self):
+        w = cl.BACKDOOR_SHAPED_WARNING
+        for phrase in ("BACKDOOR-SHAPED CAPABILITY", "OPTIONAL",
+                       "Controlled by you, the operator",
+                       "not the author",
+                       "author has no access",
+                       "Ethics: only probe networks you own"):
+            self.assertIn(phrase, w)
+
+    def test_report_carries_disclosure(self):
+        report = cl.build_report(local={"hostname": "me"})
+        self.assertEqual(report["ethics_disclosure"],
+                         cl.BACKDOOR_SHAPED_WARNING)
+        self.assertTrue(report["bounds"]["backdoor_shaped_capability"])
+        self.assertTrue(report["bounds"]["optional_lan_and_canary_modes"])
+        self.assertTrue(report["bounds"]["operator_controlled"])
+        self.assertFalse(report["bounds"]["author_access"])
+        self.assertFalse(report["bounds"]["backdoor"])
+
+    def test_require_consent_decline_and_eof_refuse(self):
+        err = io.StringIO()
+        self.assertFalse(cl.require_consent(
+            "LAN discovery", input_fn=lambda prompt: "no", stream=err))
+        self.assertIn("BACKDOOR-SHAPED", err.getvalue())
+        def eof(prompt):
+            raise EOFError
+        self.assertFalse(cl.require_consent(
+            "canary", input_fn=eof, stream=io.StringIO()))
+        self.assertTrue(cl.require_consent(
+            "canary", input_fn=lambda prompt: " yes ",
+            stream=io.StringIO()))
+
+    def test_acknowledgement_flag_still_warns(self):
+        err = io.StringIO()
+        self.assertTrue(cl.require_consent(
+            "LAN discovery", acknowledged=True, stream=err))
+        self.assertIn("BACKDOOR-SHAPED", err.getvalue())
+
+    def test_scope_decline_runs_no_discovery(self):
+        called = []
+        orig = cl.build_report
+        cl.build_report = lambda **kw: called.append(kw) or {}
+        try:
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), \
+                    contextlib.redirect_stderr(err):
+                rc = cl.main(
+                    ["--scope", "127.0.0.1/32",
+                     "--i-am-authorized-for-this-scope"],
+                    input_fn=lambda prompt: "no")
+        finally:
+            cl.build_report = orig
+        self.assertEqual(rc, 2)
+        self.assertEqual(called, [])
+        self.assertEqual(out.getvalue(), "")
+        self.assertIn("BACKDOOR-SHAPED", err.getvalue())
+
+    def test_canary_decline_opens_no_listener(self):
+        orig = cl.CanaryTarpit
+        def boom(*a, **kw):
+            raise AssertionError("listener constructed without consent")
+        cl.CanaryTarpit = boom
+        try:
+            with contextlib.redirect_stderr(io.StringIO()):
+                rc = cl.main(["--canary", "1"],
+                             input_fn=lambda prompt: "")
+        finally:
+            cl.CanaryTarpit = orig
+        self.assertEqual(rc, 2)
+
+    def test_docs_carry_warning(self):
+        docs = os.path.join(os.path.dirname(__file__), "..", "docs",
+                            "chimera-local.md")
+        with open(docs, encoding="utf-8") as fh:
+            text = fh.read()
+        for phrase in ("BACKDOOR-SHAPED CAPABILITY", "OPTIONAL",
+                       "not the", "author has no access",
+                       "consent"):
+            self.assertIn(phrase, text)
 
 
 if __name__ == "__main__":

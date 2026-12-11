@@ -1,6 +1,14 @@
 #!/usr/bin/env python3
 """chimera-local -- portable, explicit-run local network inventory.
 
+WARNING -- BACKDOOR-SHAPED CAPABILITY, OPTIONAL: see
+BACKDOOR_SHAPED_WARNING below. LAN discovery probes other hosts and
+the canary opens a listening port; that is the same basic shape as
+malicious backdoor/scanner tooling. The difference is operator
+control, consent, disclosure, and bounds -- not magic. It is
+controlled solely by the person running it; the author has no
+access to your machine, network, or reports through this file.
+
 Repurposed idea, inverted: typosquatting/backdoor droppers rely on
 deception, persistence, and remote access. This file is the opposite:
 
@@ -35,8 +43,8 @@ no persistence. ``--uninstall-info`` prints these instructions.
 Usage:
   python3 chimera-local.py                      # local facts only
   python3 chimera-local.py --scope 192.168.1.0/24 \\
-      --i-am-authorized-for-this-scope          # bounded LAN inventory
-  python3 chimera-local.py --canary 60          # 60s tarpit, loopback
+      --i-am-authorized-for-this-scope          # bounded LAN inventory (warning + consent prompt first)
+  python3 chimera-local.py --canary 60          # 60s tarpit, loopback (warning + consent first)
   python3 chimera-local.py --out report.json    # write local report
 """
 import argparse
@@ -70,6 +78,27 @@ CANARY_BANNER = (
     b"Canary tarpit. This port is a decoy on the owner's machine.\r\n"
     b"Connections are logged locally (request-side signals only).\r\n"
     b"No service is available here. You may disconnect at any time.\r\n")
+BACKDOOR_SHAPED_WARNING = """\
+WARNING: BACKDOOR-SHAPED CAPABILITY -- OPTIONAL, OPERATOR-CONTROLLED
+LAN discovery probes other hosts and the canary opens a listening
+port. That is still a backdoor-shaped capability: the same basic
+shape malicious backdoor/scanner tooling uses. Do not let the
+friendly framing hide that.
+
+What makes this version different is control, consent, disclosure,
+and bounds -- not magic:
+  * Optional: default mode is local facts only. LAN/canary modes run
+    only if you explicitly choose them and consent at the prompt.
+  * Controlled by you, the operator running it -- not the author.
+    The author has no access to your machine, network, or reports
+    through this file: no remote-access or command channel, no
+    callback, no upload, no persistence.
+  * Ethics: only probe networks you own or are authorized to
+    inventory, and only open the canary on machines you control.
+    Probing can alarm people and systems even when it is benign.
+  * A modified copy could behave differently; verify the file hash
+    against the repo before trusting a copy from elsewhere.
+Ctrl-C stops it. Deleting this file removes it."""
 UNINSTALL_INFO = """\
 chimera-local uninstall:
   1. Stop it if it is running (Ctrl-C). It never runs in background.
@@ -409,8 +438,13 @@ def build_report(scope=None, authorized=False, ports=DEFAULT_PORTS,
         "local": local,
         "discovery": discovery,
         "topology": topology(local, discovery),
+        "ethics_disclosure": BACKDOOR_SHAPED_WARNING,
         "bounds": {
-            "backdoor": False, "persistence": False,
+            "backdoor": False,
+            "backdoor_shaped_capability": True,
+            "optional_lan_and_canary_modes": True,
+            "operator_controlled": True, "author_access": False,
+            "persistence": False,
             "remote_access": False, "credentials_collected": False,
             "data_uploaded": False, "payloads_sent": False,
             "scope_required_for_discovery": True,
@@ -435,11 +469,44 @@ def write_report(report, path, force=False):
     return path
 
 
-def main(argv=None):
+def require_consent(mode_detail, acknowledged=False, input_fn=None,
+                    stream=None):
+    """Warn, then require explicit operator consent for a mode.
+
+    Returns True only on an explicit "yes" at the prompt, or when the
+    operator passed the acknowledgement flag (warning still printed).
+    Decline, blank input, and EOF (non-interactive stdin) all refuse:
+    consent is never assumed.
+    """
+    stream = stream if stream is not None else sys.stderr
+    print(BACKDOOR_SHAPED_WARNING, file=stream)
+    print("Requested mode: %s" % mode_detail, file=stream)
+    if acknowledged:
+        print("Consent: acknowledgement flag supplied by operator.",
+              file=stream)
+        return True
+    input_fn = input_fn if input_fn is not None else input
+    try:
+        answer = input_fn(
+            "Type 'yes' to consent to this optional mode, "
+            "anything else to abort: ")
+    except (EOFError, KeyboardInterrupt):
+        print("Consent not given; aborting.", file=stream)
+        return False
+    if str(answer).strip().lower() != "yes":
+        print("Consent not given; aborting.", file=stream)
+        return False
+    return True
+
+
+def main(argv=None, input_fn=None):
     parser = argparse.ArgumentParser(
         prog=NAME,
         description="Portable explicit-run local/LAN inventory. "
-                    "No backdoor, persistence, or remote access.")
+                    "WARNING: optional LAN/canary modes are a "
+                    "backdoor-shaped capability, operator-controlled, "
+                    "no author access; consent prompt required.",
+        epilog=BACKDOOR_SHAPED_WARNING)
     parser.add_argument("--scope", help="private CIDR you own, "
                         "e.g. 192.168.1.0/24")
     parser.add_argument("--i-am-authorized-for-this-scope",
@@ -464,6 +531,12 @@ def main(argv=None):
     parser.add_argument("--canary-host", default="127.0.0.1")
     parser.add_argument("--allow-routable", action="store_true",
                         help="allow canary bind beyond loopback")
+    parser.add_argument(
+        "--i-understand-backdoor-shaped-capability",
+        action="store_true",
+        help="non-interactive acknowledgement of the warning above "
+             "for --scope/--canary (warning is still printed; "
+             "without this flag an interactive 'yes' is required)")
     parser.add_argument("--uninstall-info", action="store_true")
     args = parser.parse_args(argv)
 
@@ -473,6 +546,29 @@ def main(argv=None):
     try:
         ports = validate_ports(
             [p for p in args.ports.split(",") if p.strip()])
+        if args.scope is not None:
+            if not args.i_am_authorized_for_this_scope:
+                raise ValueError(
+                    "LAN discovery requires explicit authorization: "
+                    "pass --i-am-authorized-for-this-scope only for "
+                    "a network you own or are authorized to inventory")
+            validate_scope(args.scope)
+            if not require_consent(
+                    "LAN discovery (probing hosts in %s)" % args.scope,
+                    acknowledged=(
+                        args.i_understand_backdoor_shaped_capability),
+                    input_fn=input_fn):
+                return 2
+        if args.canary:
+            # Consent for every optional mode is collected before any
+            # probing or listening happens.
+            if not require_consent(
+                    "canary tarpit (listening on %s:%d for %.0fs)"
+                    % (args.canary_host, CANARY_PORT, args.canary),
+                    acknowledged=(
+                        args.i_understand_backdoor_shaped_capability),
+                    input_fn=input_fn):
+                return 2
         report = build_report(
             scope=args.scope,
             authorized=args.i_am_authorized_for_this_scope,

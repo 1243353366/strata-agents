@@ -147,7 +147,12 @@ Traces are structured generated rationale, not hidden chain-of-thought.
 See [Chimera](docs/chimera.md).
 
 ## chimera-local portable launcher (`portable/chimera-local.py`)
-Typosquatting/backdoor pattern inverted: one clearly-named stdlib
+Typosquatting/backdoor pattern inverted — with an explicit warning:
+the optional LAN/canary modes are still a **backdoor-shaped
+capability** (probing other hosts / opening a listening port),
+optional and controlled by the operator running it, with **no
+author access**. The CLI prints that warning and requires a
+consent prompt before either mode runs. One clearly-named stdlib
 file, explicit foreground run on your own machine, no persistence,
 remote access, credentials, or uploads. Default local facts only;
 own-LAN topology inventory only with explicit private CIDR scope +

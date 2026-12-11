@@ -1,5 +1,29 @@
 # chimera-local — portable launcher, repurposed
 
+> **WARNING: BACKDOOR-SHAPED CAPABILITY — OPTIONAL,
+> OPERATOR-CONTROLLED.** LAN discovery probes other hosts and the
+> canary opens a listening port. That is still a backdoor-shaped
+> capability: the same basic shape malicious backdoor/scanner
+> tooling uses. Do not let the friendly framing hide that.
+>
+> What makes this version different is control, consent,
+> disclosure, and bounds — not magic:
+>
+> - **Optional.** Default mode is local facts only. LAN/canary
+>   modes run only if you explicitly choose them and consent at
+>   the CLI prompt (type `yes`; decline/EOF aborts, nothing runs).
+> - **Controlled by you, the operator running it — not the
+>   author.** The author has no access to your machine, network,
+>   or reports through this file: no remote-access or command
+>   channel, no callback, no upload, no persistence.
+> - **Ethics.** Only probe networks you own or are authorized to
+>   inventory, and only open the canary on machines you control.
+>   Probing can alarm people and systems even when it is benign.
+> - A modified copy could behave differently; verify the file
+>   hash against the repo before trusting a copy from elsewhere.
+>
+> Ctrl-C stops it. Deleting the file removes it.
+
 The typosquatting/backdoor pattern, inverted. A typosquat dropper
 relies on a deceptive name, silent installation, persistence, and a
 remote-access channel. `portable/chimera-local.py` is built as the
@@ -19,6 +43,14 @@ python3 chimera-local.py --canary 60           # disclosed tarpit, port 6668
 python3 chimera-local.py --uninstall-info
 ```
 
+LAN (`--scope`) and canary (`--canary`) modes print the warning
+above and require an interactive `yes` consent prompt before any
+probing or listening happens; consent for both is collected up
+front when both are requested. For non-interactive use,
+`--i-understand-backdoor-shaped-capability` acknowledges the
+warning explicitly (the warning is still printed). There is no
+silent path into either mode.
+
 Copy the single file anywhere Python 3.10+ runs. Nothing to install.
 
 ## Bounds (enforced in code, pinned by tests)
@@ -28,7 +60,13 @@ Copy the single file anywhere Python 3.10+ runs. Nothing to install.
 - **Explicit run only.** Foreground process a person started. No
   daemon, service, scheduled task, startup entry, or persistence of
   any kind. Ctrl-C / process exit ends everything.
-- **No backdoor.** No remote access, command channel, reverse
+- **Backdoor-shaped, warned and consented.** The optional
+  LAN/canary modes are a backdoor-shaped capability (probing /
+  listening); the CLI prints the warning and requires consent
+  before either runs, and every report carries the ethics
+  disclosure plus `backdoor_shaped_capability: true`,
+  `operator_controlled: true`, `author_access: false`.
+- **No author backdoor.** No remote access, command channel, reverse
   connection, credential collection, authentication attempts,
   exploitation, payloads, downloads, subprocesses, or code execution.
   Source-scan test bans those primitives.
