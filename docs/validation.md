@@ -38,3 +38,5 @@ A PASS means the named check was run and passed; design intent is PARTIAL.
 | Chimera investigative organism | PARTIAL | roles/personalities/curiosity/budget/epistemic-resistance/memory/mutations tested synthetic benchmark A/B/C; browser consent gate + budget-gated fetch + consent-withdrawal abort + empty-evidence insufficient + scope-expansion denial-no-nag + ethical opt-in cookie code-reviewed, live browser/axe UNTESTED; self-conditioning/evidence-states/graduated-permissions/methodology-promotion/adapter-mock/archive tested; synthetic-only, no consciousness/authorship claim |
 | OS sandbox escape (T07) | UNTESTED | no OS/process sandbox exists; not claimed |
 | Network exfiltration (T08) | UNTESTED | no network in MVP is absence of feature, not egress control; not claimed |
+
+| chimera-local portable launcher | PARTIAL | single-file stdlib, scope/authorization/port bounds, mocked discovery, loopback canary banner/log, AST source-scan bans backdoor primitives; live LAN UNTESTED, authorization operator-asserted |

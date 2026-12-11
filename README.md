@@ -146,6 +146,15 @@ adapter+mock only, separate profile required.
 Traces are structured generated rationale, not hidden chain-of-thought.
 See [Chimera](docs/chimera.md).
 
+## chimera-local portable launcher (`portable/chimera-local.py`)
+Typosquatting/backdoor pattern inverted: one clearly-named stdlib
+file, explicit foreground run on your own machine, no persistence,
+remote access, credentials, or uploads. Default local facts only;
+own-LAN topology inventory only with explicit private CIDR scope +
+authorization flag, bounded connects; optional disclosed canary
+tarpit port 6668; local JSON report; delete the file to uninstall.
+See [chimera-local](docs/chimera-local.md).
+
 Docs: [architecture](docs/architecture.md) · [research](docs/research.md) ·
 [validation](docs/validation.md) · [threat model](docs/threat-model.md) ·
 [containment](docs/containment.md) ·
