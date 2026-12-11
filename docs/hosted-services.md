@@ -105,3 +105,20 @@ itself is served from localhost dev, opt-in, same-origin
 never a fingerprint, not stored, new on reload. Honest limit: passive
 scraping that never tampers/copies in-page cannot be detected locally,
 and no callback is sent to find out.
+
+## Child-service canary tarpit
+Hosted adapters, debate roles, and sub-investigations each carry their
+own session canary token (`src/strata/canary.py`, JS mirror in
+`web/chimera.js`). Attack attempts against a child — canary
+tampering/token mismatch, untrusted provider/tool/other-agent output
+instructing action or authority, unauthorized action attempts — are
+routed into a canary tarpit: a bounded delay schedule (≤2s per event,
+≤10s total per session, then immediate decoys so the tarpit cannot
+exhaust our own resources) plus a harmless decoy response marked
+`decoy: true, evidence: false`, logged locally and in exports
+(token fingerprints and payload hashes only, never full tokens or raw
+payloads). **No external callback. No probing visitor localhost.**
+Legitimate use is unaffected (zero delay), and injection-shaped
+evidence under investigation is preserved and flagged as evidence,
+never tarpitted — investigating a hostile repository is legitimate
+work. Registry (≤64 children) and log (≤200 entries) are capped.

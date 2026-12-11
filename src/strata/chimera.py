@@ -442,4 +442,5 @@ CANARY_POLICY={"visible_deterrent_badge":True,"dom_token":True,
  "localhost_callback":"optional_opt_in_only_when_page_served_from_localhost_same_origin",
  "token_scope":"session_only_not_person_not_fingerprint_not_stored",
  "disclosed_in_page_privacy_text":True,
- "limit":"passive scraping that never tampers/copies in-page cannot be detected locally; no callback is sent to find out"}
+ "limit":"passive scraping that never tampers/copies in-page cannot be detected locally; no callback is sent to find out",
+ "child_services":"hosted adapters, roles, and sub-investigations each carry a session canary token; attack/injection/tamper attempts are routed into a bounded canary tarpit (delay schedule + harmless decoy, logged locally/export, decoy is not evidence); legitimate use unaffected; injection-shaped evidence under investigation preserved and flagged, never tarpitted; no external callback, no visitor localhost probing (src/strata/canary.py)"}

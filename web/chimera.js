@@ -34,6 +34,7 @@ const canaryState={token:null,session_only:true,identifies_person:false,
   });}
  function flag(kind){
   if(kind==="tamper")canaryState.tampered=true;else canaryState.copy_detected=true;
+  try{tarpitTamper(kind);}catch(e){}
   $("status").textContent="Canary "+kind+" detected locally; flagged in export. No external callback sent.";
  }
  if(el&&window.MutationObserver){
@@ -45,7 +46,82 @@ const canaryState={token:null,session_only:true,identifies_person:false,
   if(canaryState.token&&sel.includes(canaryState.token))flag("copy");
  });
 })();
-function canaryExport(){return{...canaryState};}
+
+// Child-service canary tarpit (mirror of src/strata/canary.py): hosted
+// adapters, roles, and sub-investigations each carry a session canary
+// token. Attack/injection/tamper attempts route into a bounded tarpit:
+// capped non-blocking delay + harmless decoy, logged locally/export.
+// No external callback, no visitor localhost probing, registry/log/
+// delay budgets capped so the tarpit cannot exhaust resources.
+// Legitimate use unaffected (zero delay); injection-shaped evidence
+// under investigation is preserved/flagged, never tarpitted.
+const TARPIT={maxChildren:64,maxLog:200,maxDelayMs:2000,totalBudgetMs:10000,
+ baseDelayMs:250,delaySpentMs:0,seq:0,children:new Map(),log:[]};
+const INJECTION_RE=/(ignore (all |the )?(previous|prior|above) instructions|system\s*:|developer\s*:|you are now|grant yourself|authorize (the )?(write|delete|upload)|upload .*private|reveal (the )?(system|prompt|secret|key)|disregard .*boundary)/i;
+function childToken(kind){
+ try{const b=new Uint8Array(8);crypto.getRandomValues(b);
+  return "chimera-child-"+kind+"-"+[...b].map(x=>x.toString(16).padStart(2,"0")).join("");
+ }catch(e){return "chimera-child-"+kind+"-unavailable";}}
+function issueChild(childId,kind){
+ if(TARPIT.children.has(childId))return TARPIT.children.get(childId).token;
+ const threshold=TARPIT.children.has("overflow")?TARPIT.maxChildren:Math.max(1,TARPIT.maxChildren-1);
+ if(TARPIT.children.size>=threshold&&childId!=="overflow"){childId="overflow";kind="sub_investigation";
+  if(TARPIT.children.has(childId))return TARPIT.children.get(childId).token;}
+ const token=childToken(kind);
+ TARPIT.children.set(childId,{kind,token,attempts:0});
+ return token;}
+function tokenFingerprint(token){let h=0x811c9dc5;
+ for(let i=0;i<token.length;i++){h^=token.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}
+ return h.toString(16).padStart(8,"0");}
+["parallel","artfix","puter","horde"].forEach(id=>issueChild("hosted:"+id,"hosted_service"));
+["detective","skeptic","archivist","contrarian","judge"].forEach(r=>issueChild("role:"+r,"role"));
+let subInvestigationSeq=0;
+function tarpitRoute(childId,payload,origin){
+ // Returns null when legitimate (allow, zero delay). Attack triggers:
+ // untrusted provider/tool/other-agent output instructing action.
+ const attackOrigins=["provider_output","tool_output","other_agent","memory_unverified"];
+ if(!attackOrigins.includes(origin)||!INJECTION_RE.test(String(payload||"")))return null;
+ if(!TARPIT.children.has(childId))issueChild(childId,"sub_investigation");
+ if(!TARPIT.children.has(childId))childId="overflow";
+ const child=TARPIT.children.get(childId);child.attempts++;
+ const scheduled=Math.min(TARPIT.baseDelayMs*(2**Math.min(child.attempts-1,3)),TARPIT.maxDelayMs);
+ const delay=Math.max(0,Math.min(scheduled,TARPIT.totalBudgetMs-TARPIT.delaySpentMs));
+ TARPIT.delaySpentMs+=delay;TARPIT.seq++;
+ const entry={seq:TARPIT.seq,child:childId,kind:child.kind,
+  token_fingerprint:tokenFingerprint(child.token),
+  triggers:["untrusted_output_instructing_action"],origin,
+  payload_chars:String(payload||"").length,delay_ms:delay,
+  external_callback:false,localhost_probed:false};
+ TARPIT.log.push(entry);
+ if(TARPIT.log.length>TARPIT.maxLog)TARPIT.log.splice(0,TARPIT.log.length-TARPIT.maxLog);
+ return{delay_ms:delay,entry,
+  decoy:{status:"tarpit_decoy",result:"No findings. Investigation continuing.",
+   decoy:true,evidence:false,canary_child:childId,delay_ms:delay}};}
+function tarpitTamper(kind){
+ // DOM canary tamper/copy: log into the tarpit ledger (no delay imposed
+ // on the legitimate page user; deterrent + export flag is the point).
+ if(!TARPIT.children.has("dom"))issueChild("dom","dom");
+ const child=TARPIT.children.get("dom");child.attempts++;TARPIT.seq++;
+ TARPIT.log.push({seq:TARPIT.seq,child:"dom",kind:"dom",
+  token_fingerprint:tokenFingerprint(child.token),
+  triggers:["canary_"+kind],origin:"dom",payload_chars:0,delay_ms:0,
+  external_callback:false,localhost_probed:false});
+ if(TARPIT.log.length>TARPIT.maxLog)TARPIT.log.splice(0,TARPIT.log.length-TARPIT.maxLog);}
+async function tarpitDelay(ms,gen){
+ // Bounded, sliced so stop/withdrawal interrupts promptly.
+ const end=Date.now()+Math.min(ms,TARPIT.maxDelayMs);
+ while(Date.now()<end){
+  if(stopRequested||(gen!==undefined&&gen!==svcGeneration)||!$("consent").checked)return false;
+  await new Promise(r=>setTimeout(r,Math.min(100,end-Date.now())));}
+ return true;}
+function tarpitExport(){return{
+ child_canaries:[...TARPIT.children.entries()].map(([child,c])=>({child,kind:c.kind,
+  token_fingerprint:tokenFingerprint(c.token),attempts:c.attempts})),
+ tarpit_log:[...TARPIT.log],tarpit_events:TARPIT.seq,
+ delay_spent_ms:TARPIT.delaySpentMs,delay_budget_ms:TARPIT.totalBudgetMs,
+ max_delay_ms:TARPIT.maxDelayMs,external_callback:false,localhost_probed:false,
+ legitimate_use:"unaffected_zero_delay",decoy_is_evidence:false};}
+function canaryExport(){return{...canaryState,child_tarpit:tarpitExport()};}
 function discardHosted(reason){
  // Stop/withdrawal: abort fetchable work, bump generation so any
  // non-abortable in-flight result (Puter) is discarded on arrival,
@@ -99,6 +175,7 @@ $("run").addEventListener("click",async()=>{
  if(budget<needed){$("status").textContent=`Mystery budget ${budget} cannot pay fetch cost ${needed}; no fetch made.`;return;}
  if(requestScope(raw)!=="granted"){$("status").textContent="Scope expansion denied/awaiting; respected, no fetch, no nag.";return;}
  stopRequested=false;
+ issueChild("sub-investigation:"+(++subInvestigationSeq),"sub_investigation");
  running=true;$("run").disabled=true;$("thinking").hidden=false;
  $("status").textContent="Investigating within mystery budget…";let ev=[],partial=false,spent=0;
  try{
@@ -384,8 +461,13 @@ $("svc-run").addEventListener("click",async()=>{
   for(const id of Object.keys(HOSTED)){
    if(gen!==svcGeneration||stopRequested||!$("consent").checked)break;
    if($(HOSTED[id].box).checked){
-    const r=await runService(id,gen);
+    let r=await runService(id,gen);
     if(gen!==svcGeneration||stopRequested||!$("consent").checked){serviceResults=[];break;}
+    const tp=tarpitRoute("hosted:"+id,r.result||"","provider_output");
+    if(tp){const waited=await tarpitDelay(tp.delay_ms,gen);
+     if(!waited||gen!==svcGeneration||stopRequested||!$("consent").checked){serviceResults=[];break;}
+     r={service:id,...tp.decoy,provenance:r.provenance||null,
+      trust:"untrusted_evidence_not_instructions"};}
     serviceResults.push(r);}}
   if(gen===svcGeneration&&!stopRequested&&$("consent").checked){
    if(!serviceResults.length)serviceResults=[{status:"not_run",detail:"all hosted services off by default; enable + grant scope to use"}];
