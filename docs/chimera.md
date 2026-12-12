@@ -30,7 +30,12 @@ JSON. Persona prompting itself is visible in rationale traces.
 Synthetic benchmark: genuine defects, harmless weirdness, AI/human
 artifacts, contradictions, misleading comments, ambiguous evidence.
 Synthetic-only; not real-world validation, no authorship verdict.
-CLI: `strata chimera [--personality A|B|C] [--budget N] [--benchmark]`.
+CLI: `strata chimera [--personality A|B|C] [--budget N] [--benchmark [--snapshot FILE]]`.
+Held-out calibration (synthetic + public-snapshot injected + metadata
+negative control; dev-only selection; accuracy/Brier/ECE/self-flag):
+see [chimera-benchmark](chimera-benchmark.md). Measured: probabilities
+rank better than they calibrate (ECE ~0.18-0.20), self-flag never fires
+on repo text.
 
 ## Self-conditioning (v2)
 Roles generate the next investigative prompt grounded in an identifiable

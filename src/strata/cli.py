@@ -6,7 +6,8 @@ from .governance import PolicyError
 from .knowledge import Snapshot, MAX_SNAPSHOT_BYTES
 from .memory import MemoryStore
 from .orchestrator import Orchestrator
-from .chimera import investigate as chimera_investigate, benchmark_all, synthetic_benchmark
+from .chimera import investigate as chimera_investigate, synthetic_benchmark
+from .benchmark import calibration_benchmark
 
 def _hash_capped(path):
     """Stream-hash with the snapshot cap checked before/during read."""
@@ -40,7 +41,7 @@ def main(argv=None):
     clr=sub.add_parser("clear-memory"); clr.add_argument("--memory",required=True)
     ch=sub.add_parser("chimera"); ch.add_argument("--personality",choices="ABC",default="C")
     ch.add_argument("--budget",type=int,default=5); ch.add_argument("--benchmark",action="store_true")
-    ch.add_argument("--json",action="store_true")
+    ch.add_argument("--json",action="store_true"); ch.add_argument("--snapshot",help="public-repo snapshot JSON for held-out calibration benchmark")
     cl=sub.add_parser("canary-listen",help="opt-in canary tarpit listener, own machine only")
     cl.add_argument("--host",default="127.0.0.1"); cl.add_argument("--port",type=int,default=6668)
     cl.add_argument("--allow-routable",action="store_true",
@@ -66,8 +67,14 @@ def main(argv=None):
             except KeyboardInterrupt:
                 listener.stop(); report=listener.export()
             print(json.dumps(report,indent=2,allow_nan=False)); return 0
+        if a.cmd=="chimera" and a.snapshot and not a.benchmark:
+            print("error: --snapshot requires --benchmark",file=sys.stderr); return 2
         if a.cmd=="chimera":
-            report=benchmark_all() if a.benchmark else chimera_investigate(
+            if a.benchmark:
+                snap=Snapshot.load(a.snapshot) if a.snapshot else None
+                report=calibration_benchmark(snap)
+                print(json.dumps(report,indent=2,allow_nan=False)); return 0
+            report=chimera_investigate(
                 [e for e,_ in synthetic_benchmark()],"defect pattern?",a.personality,a.budget)
             print(json.dumps(report,indent=2,allow_nan=False)); return 0
         if a.cmd=="clear-memory":

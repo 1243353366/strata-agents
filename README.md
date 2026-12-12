@@ -144,7 +144,7 @@ local JSON/browser storage, SQLite optional later. Browser adapters
 (Octop/Browser Use/Steel/BeatBrowser) researched, none adopted,
 adapter+mock only, separate profile required.
 Traces are structured generated rationale, not hidden chain-of-thought.
-See [Chimera](docs/chimera.md).
+See [Chimera](docs/chimera.md) and [held-out calibration benchmark](docs/chimera-benchmark.md).
 
 ## chimera-local portable launcher (`portable/chimera-local.py`)
 Typosquatting/backdoor pattern inverted — with an explicit warning:
