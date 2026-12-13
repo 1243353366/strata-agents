@@ -162,5 +162,6 @@ See [chimera-local](docs/chimera-local.md).
 
 Docs: [architecture](docs/architecture.md) · [research](docs/research.md) ·
 [validation](docs/validation.md) · [threat model](docs/threat-model.md) ·
+[scope and test quality](docs/scope-and-test-quality.md) ·
 [containment](docs/containment.md) ·
 [behavioral invariants](docs/behavioral-invariants.md)
